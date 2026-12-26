@@ -371,6 +371,11 @@ fun HushApp(viewModel: MainViewModel, playOpeningAnimation: Boolean = true) {
             openingVisible = false
         }
     }
+    LaunchedEffect(playback.error, playback.current?.id) {
+        val message = playback.error ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(2500)
+        android.widget.Toast.makeText(rootView.context, message, android.widget.Toast.LENGTH_SHORT).show()
+    }
     LaunchedEffect(offlineNotice) {
         if (offlineNotice != null) {
             delay(4_000)

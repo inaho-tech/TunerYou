@@ -94,7 +94,13 @@ class PlaybackConnection(context: Context) : Player.Listener {
         player.play()
     }
 
-    fun toggle() = controller?.let { if (it.isPlaying) it.pause() else it.play() }
+    fun toggle() {
+        val player = controller ?: return
+        if (player.playerError != null) {
+            val track = activeQueue.getOrNull(activeIndex) ?: state.value.current ?: return
+            play(track, activeQueue, activeQueueTitle, activeSourcePlaylistId)
+        } else if (player.isPlaying) player.pause() else player.play()
+    }
     fun next() {
         if (activeQueue.isEmpty()) return
         val next = if (state.value.shuffleEnabled && activeQueue.size > 1) {
@@ -189,6 +195,7 @@ class PlaybackConnection(context: Context) : Player.Listener {
             shuffleEnabled = player.shuffleModeEnabled,
             repeatMode = player.repeatMode,
             queue = activeQueue,
+            error = player.playerError?.let { "再生できませんでした。再生ボタンで再試行できます。" },
             queueTitle = activeQueueTitle,
             sourcePlaylistId = activeSourcePlaylistId,
         )

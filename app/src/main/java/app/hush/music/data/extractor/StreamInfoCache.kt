@@ -17,6 +17,10 @@ object StreamInfoCache {
     private val entries = LinkedHashMap<String, Entry>(16, .75f, true)
     private val inFlight = ConcurrentHashMap<String, CompletableDeferred<Result<StreamInfo>>>()
 
+    fun invalidate(url: String) {
+        synchronized(entries) { entries.remove(url) }
+    }
+
     suspend fun get(url: String): StreamInfo {
         val now = SystemClock.elapsedRealtime()
         synchronized(entries) {
