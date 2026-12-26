@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/tuneryou-icon.svg" width="88" alt="TunerYouアプリアイコン"></p>
+<p align="center"><img src="assets/tuneryou-keyline.svg" width="88" alt="TunerYouアプリアイコン"></p>
 <h1 align="center">TunerYou</h1>
 <p align="center">
   <strong>音楽を探す、聴く、歌詞を追う。</strong><br>

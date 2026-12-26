@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/tuneryou-icon.svg" width="88" alt="TunerYou app icon"></p>
+<p align="center"><img src="assets/tuneryou-keyline.svg" width="88" alt="TunerYou app icon"></p>
 <h1 align="center">TunerYou</h1>
 <p align="center"><strong>Find music, listen, and follow the lyrics.</strong><br>An Android music player with synchronized lyrics and a local library.</p>
 <p align="center"><a href="README.md">日本語</a> · English</p>
