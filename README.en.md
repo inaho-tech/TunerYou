@@ -2,7 +2,9 @@
 <h1 align="center">TunerYou</h1>
 <p align="center"><strong>Find music, listen, and follow the lyrics.</strong><br>An Android music player with synchronized lyrics and a local library.</p>
 <p align="center"><a href="README.md">日本語</a> · English</p>
-<p align="center"><a href="https://github.com/inaho-tech/TunerYou/releases">Get it on GitHub Releases</a></p>
+<p align="center">
+  <a href="https://github.com/inaho-tech/TunerYou/releases"><img src="https://img.shields.io/badge/Get%20it%20on-GitHub-181717?logo=github" alt="Get it on GitHub"></a>
+</p>
 
 ## About
 

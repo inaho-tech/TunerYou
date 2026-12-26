@@ -2,6 +2,11 @@
 
 package app.hush.music.ui
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import kotlin.math.roundToInt
 import android.app.Activity
 import android.Manifest
 import android.content.pm.PackageManager
@@ -166,11 +171,11 @@ private val Muted: Color
 private val PlayerContent: Color
     @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onBackground
 
-private enum class Destination(val label: String, val icon: String) {
-    Home("ホーム", Phosphor.House),
-    Search("検索", Phosphor.Search),
-    Library("ライブラリ", Phosphor.Books),
-    Settings("設定", Phosphor.Gear),
+private enum class Destination(val label: String, val icon: Int) {
+    Home("ホーム", Keyline.House),
+    Search("検索", Keyline.Search),
+    Library("ライブラリ", Keyline.Books),
+    Settings("設定", Keyline.Gear),
 }
 
 private enum class LibraryPage { Overview, Offline, Favorites, History, Playlists, Artists }
@@ -252,7 +257,7 @@ private fun NavigationHeader(
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .72f),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                PhosphorIcon(Phosphor.ArrowLeft, contentDescription, size = 21.dp)
+                KeylineIcon(Keyline.ArrowLeft, contentDescription, size = 21.dp)
             }
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -290,12 +295,15 @@ fun HushApp(viewModel: MainViewModel, playOpeningAnimation: Boolean = true) {
     val deviceDarkTheme = isSystemInDarkTheme()
     val rootView = LocalView.current
     val hideNavigationBar by viewModel.hideNavigationBar.collectAsStateWithLifecycle()
-    LaunchedEffect(rootView, hideNavigationBar) {
+    val hideStatusBar by viewModel.hideStatusBar.collectAsStateWithLifecycle()
+    LaunchedEffect(rootView, hideNavigationBar, hideStatusBar) {
         val window = (rootView.context as? Activity)?.window ?: return@LaunchedEffect
         WindowCompat.getInsetsController(window, rootView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             if (hideNavigationBar) hide(WindowInsetsCompat.Type.navigationBars())
             else show(WindowInsetsCompat.Type.navigationBars())
+            if (hideStatusBar) hide(WindowInsetsCompat.Type.statusBars())
+            else show(WindowInsetsCompat.Type.statusBars())
         }
     }
     SideEffect {
@@ -686,7 +694,7 @@ fun HushApp(viewModel: MainViewModel, playOpeningAnimation: Boolean = true) {
                         Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        PhosphorIcon(Phosphor.MusicNotes, "オフライン", size = 17.dp, tint = MaterialTheme.colorScheme.primary)
+                        KeylineIcon(Keyline.MusicNotes, "オフライン", size = 17.dp, tint = MaterialTheme.colorScheme.primary)
                         Text(
                             offlineNotice ?: "オフラインモード",
                             Modifier.padding(start = 8.dp).widthIn(max = 290.dp),
@@ -746,7 +754,7 @@ private fun OfflineRemovalConfirmationDialog(
                 color = Color(0xFFFF6B6B).copy(alpha = .14f),
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    PhosphorIcon(Phosphor.Close, "ダウンロードを削除", size = 25.dp, tint = Color(0xFFFF6B6B))
+                    KeylineIcon(Keyline.Close, "ダウンロードを削除", size = 25.dp, tint = Color(0xFFFF6B6B))
                 }
             }
         },
@@ -807,8 +815,8 @@ private fun OfflineDownloadConfirmationDialog(
                 color = MaterialTheme.colorScheme.primary.copy(alpha = .14f),
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    PhosphorIcon(
-                        Phosphor.Download,
+                    KeylineIcon(
+                        Keyline.Download,
                         "オフラインに保存",
                         size = 27.dp,
                         tint = MaterialTheme.colorScheme.primary,
@@ -863,7 +871,7 @@ private fun OfflineDownloadConfirmationDialog(
         },
         confirmButton = {
             Button(onClick = onConfirm, enabled = hasEnoughSpace) {
-                PhosphorIcon(Phosphor.Download, "保存", size = 18.dp)
+                KeylineIcon(Keyline.Download, "保存", size = 18.dp)
                 Text("保存する", Modifier.padding(start = 7.dp))
             }
         },
@@ -1065,7 +1073,7 @@ private fun SearchScreen(
                             }.padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            PhosphorIcon(Phosphor.Search, "検索候補", size = 19.dp, tint = Muted)
+                            KeylineIcon(Keyline.Search, "検索候補", size = 19.dp, tint = Muted)
                             Text(suggestion, Modifier.padding(start = 12.dp))
                         }
                     }
@@ -1079,7 +1087,7 @@ private fun SearchScreen(
                             Modifier.fillMaxWidth().clickable { viewModel.search(query) }.padding(vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            PhosphorIcon(Phosphor.Clock, "履歴", size = 19.dp, tint = Muted)
+                            KeylineIcon(Keyline.Clock, "履歴", size = 19.dp, tint = Muted)
                             Text(query, Modifier.padding(start = 12.dp))
                         }
                     }
@@ -1122,14 +1130,14 @@ private fun RemotePlaylistRow(playlist: MusicRelease, onClick: () -> Unit) {
             if (playlist.thumbnailUrl != null) {
                 AsyncImage(highResolutionArtworkUrl(playlist.thumbnailUrl), playlist.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             } else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                PhosphorIcon(Phosphor.Queue, "プレイリスト", size = 26.dp, tint = Muted)
+                KeylineIcon(Keyline.Queue, "プレイリスト", size = 26.dp, tint = Muted)
             }
         }
         Column(Modifier.weight(1f).padding(start = 13.dp)) {
             Text(playlist.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
             Text(playlist.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Muted, fontSize = 12.sp)
         }
-        PhosphorIcon(Phosphor.CaretDown, "開く", Modifier.graphicsLayer { rotationZ = -90f }, size = 17.dp, tint = Muted)
+        KeylineIcon(Keyline.CaretDown, "開く", Modifier.graphicsLayer { rotationZ = -90f }, size = 17.dp, tint = Muted)
     }
 }
 
@@ -1145,7 +1153,7 @@ private fun ArtistRow(artist: Artist, onClick: () -> Unit) {
             val subscribers = artist.subscriberCount?.let(::formatSubscribers)
             Text(subscribers ?: "アーティスト", color = Muted, fontSize = 13.sp)
         }
-        PhosphorIcon(Phosphor.CaretDown, "開く", Modifier.graphicsLayer { rotationZ = -90f }, size = 17.dp, tint = Muted)
+        KeylineIcon(Keyline.CaretDown, "開く", Modifier.graphicsLayer { rotationZ = -90f }, size = 17.dp, tint = Muted)
     }
 }
 
@@ -1161,7 +1169,7 @@ private fun ArtistImage(artist: Artist, modifier: Modifier = Modifier) {
             )
         } else {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                PhosphorIcon(Phosphor.MusicNotes, "アーティスト", size = 30.dp, tint = Muted)
+                KeylineIcon(Keyline.MusicNotes, "アーティスト", size = 30.dp, tint = Muted)
             }
         }
     }
@@ -1195,7 +1203,7 @@ private fun ArtistScreen(
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
-                    PhosphorIcon(Phosphor.ArrowLeft, "戻る", size = 22.dp)
+                    KeylineIcon(Keyline.ArrowLeft, "戻る", size = 22.dp)
                 }
                 Text("アーティスト", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp))
             }
@@ -1234,7 +1242,7 @@ private fun ArtistScreen(
                             letterSpacing = (-.65).sp,
                             textAlign = TextAlign.Center,
                         )
-                        if (artist.verified) Text("  ✓", color = MaterialTheme.colorScheme.primary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        if (artist.verified) KeylineIcon(Keyline.Verified, "認証済み", Modifier.padding(start = 6.dp), size = 18.dp, tint = MaterialTheme.colorScheme.primary)
                     }
                     artist.subscriberCount?.let { Text(formatSubscribers(it), color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 3.dp)) }
                     Surface(
@@ -1249,8 +1257,8 @@ private fun ArtistScreen(
                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            PhosphorIcon(
-                                if (isFollowed) Phosphor.User else Phosphor.UserPlus,
+                            KeylineIcon(
+                                if (isFollowed) Keyline.User else Keyline.UserPlus,
                                 if (isFollowed) "フォロー中" else "フォロー",
                                 size = 17.dp,
                             )
@@ -1274,7 +1282,7 @@ private fun ArtistScreen(
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ) {
                     Row(Modifier.padding(vertical = 12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        PhosphorIcon(Phosphor.Play, "再生", size = 19.dp)
+                        KeylineIcon(Keyline.Play, "再生", size = 19.dp)
                         Text("再生", Modifier.padding(start = 7.dp), fontWeight = FontWeight.SemiBold)
                     }
                 }
@@ -1287,7 +1295,7 @@ private fun ArtistScreen(
                     color = MaterialTheme.colorScheme.surfaceVariant,
                 ) {
                     Row(Modifier.padding(vertical = 12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        PhosphorIcon(Phosphor.Shuffle, "シャッフル", size = 19.dp)
+                        KeylineIcon(Keyline.Shuffle, "シャッフル", size = 19.dp)
                         Text("シャッフル", Modifier.padding(start = 7.dp), fontWeight = FontWeight.SemiBold)
                     }
                 }
@@ -1390,7 +1398,7 @@ private fun ReleaseShelf(title: String, releases: List<MusicRelease>, onClick: (
                             )
                         } else {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                PhosphorIcon(Phosphor.MusicNotes, "作品", size = 34.dp, tint = Muted)
+                                KeylineIcon(Keyline.MusicNotes, "作品", size = 34.dp, tint = Muted)
                             }
                         }
                     }
@@ -1413,7 +1421,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, onSearch: () 
     val focusManager = LocalFocusManager.current
     Surface(shape = RoundedCornerShape(15.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .82f)) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 15.dp), verticalAlignment = Alignment.CenterVertically) {
-            PhosphorIcon(Phosphor.Search, "検索", size = 21.dp, tint = Muted)
+            KeylineIcon(Keyline.Search, "検索", size = 21.dp, tint = Muted)
             BasicTextField(
                 value = value,
                 onValueChange = onChange,
@@ -1516,21 +1524,21 @@ private fun LibraryScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        LibraryStat("お気に入り", favorites.size, "曲", Phosphor.Heart, Modifier.weight(1f)) {
+                        LibraryStat("お気に入り", favorites.size, "曲", Keyline.Heart, Modifier.weight(1f)) {
                             onPageChange(LibraryPage.Favorites)
                         }
-                        LibraryStat("再生履歴", recent.size, "曲", Phosphor.Clock, Modifier.weight(1f)) {
+                        LibraryStat("再生履歴", recent.size, "曲", Keyline.Clock, Modifier.weight(1f)) {
                             onPageChange(LibraryPage.History)
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        LibraryStat("プレイリスト", playlists.size, "件", Phosphor.Queue, Modifier.weight(1f)) {
+                        LibraryStat("プレイリスト", playlists.size, "件", Keyline.Queue, Modifier.weight(1f)) {
                             onPageChange(LibraryPage.Playlists)
                         }
-                        LibraryStat("フォロー中", followedArtists.size, "人", Phosphor.User, Modifier.weight(1f)) {
+                        LibraryStat("フォロー中", followedArtists.size, "人", Keyline.User, Modifier.weight(1f)) {
                             onPageChange(LibraryPage.Artists)
                         }
-                        LibraryStat("ダウンロード", offlineTracks.size, "曲", Phosphor.Download, Modifier.weight(1f)) {
+                        LibraryStat("ダウンロード", offlineTracks.size, "曲", Keyline.Download, Modifier.weight(1f)) {
                             onPageChange(LibraryPage.Offline)
                         }
                     }
@@ -1549,7 +1557,7 @@ private fun LibraryScreen(
                     color = MaterialTheme.colorScheme.surfaceVariant,
                 ) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        PhosphorIcon(Phosphor.Plus, "作成", size = 22.dp)
+                        KeylineIcon(Keyline.Plus, "作成", size = 22.dp)
                         Text("新しいプレイリスト", Modifier.padding(start = 12.dp), fontWeight = FontWeight.SemiBold)
                     }
                 }
@@ -1561,13 +1569,13 @@ private fun LibraryScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Surface(Modifier.size(58.dp), RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-                        Box(contentAlignment = Alignment.Center) { PhosphorIcon(Phosphor.Queue, playlist.name, size = 25.dp) }
+                        Box(contentAlignment = Alignment.Center) { KeylineIcon(Keyline.Queue, playlist.name, size = 25.dp) }
                     }
                     Column(Modifier.weight(1f).padding(start = 13.dp)) {
                         Text(playlist.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("プレイリスト", color = Muted, fontSize = 12.sp)
                     }
-                    PhosphorIcon(Phosphor.CaretDown, "開く", Modifier.graphicsLayer { rotationZ = -90f }, size = 17.dp, tint = Muted)
+                    KeylineIcon(Keyline.CaretDown, "開く", Modifier.graphicsLayer { rotationZ = -90f }, size = 17.dp, tint = Muted)
                 }
             }
         } else if (tracks.isEmpty()) {
@@ -1611,7 +1619,7 @@ private fun LibraryStat(
     label: String,
     count: Int,
     unit: String,
-    glyph: String,
+    glyph: Int,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -1630,7 +1638,7 @@ private fun LibraryStat(
                 shape = RoundedCornerShape(11.dp),
                 color = MaterialTheme.colorScheme.primary.copy(alpha = .16f),
             ) {
-                Box(contentAlignment = Alignment.Center) { PhosphorIcon(glyph, label, size = 18.dp) }
+                Box(contentAlignment = Alignment.Center) { KeylineIcon(glyph, label, size = 18.dp) }
             }
             Spacer(Modifier.weight(1f))
             Text("$count$unit", color = Muted, fontSize = 11.sp, maxLines = 1)
@@ -1692,7 +1700,7 @@ private fun PlaylistDetailScreen(
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
-                    PhosphorIcon(Phosphor.ArrowLeft, "戻る", size = 22.dp)
+                    KeylineIcon(Keyline.ArrowLeft, "戻る", size = 22.dp)
                 }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = { confirmDelete = true }) { Text("削除", color = Color(0xFFFF8A80)) }
@@ -1702,7 +1710,7 @@ private fun PlaylistDetailScreen(
             Column(Modifier.fillMaxWidth().padding(bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Surface(Modifier.size(176.dp), RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                     state.tracks.firstOrNull()?.let { Artwork(it, Modifier.fillMaxSize()) }
-                        ?: Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { PhosphorIcon(Phosphor.Queue, playlist.name, size = 48.dp) }
+                        ?: Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { KeylineIcon(Keyline.Queue, playlist.name, size = 48.dp) }
                 }
                 Text(
                     playlist.name,
@@ -1722,7 +1730,7 @@ private fun PlaylistDetailScreen(
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                     ) {
                         Row(Modifier.padding(horizontal = 25.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                            PhosphorIcon(Phosphor.Play, "再生", size = 19.dp)
+                            KeylineIcon(Keyline.Play, "再生", size = 19.dp)
                             Text("すべて再生", Modifier.padding(start = 8.dp), fontWeight = FontWeight.SemiBold)
                         }
                     }
@@ -1772,7 +1780,7 @@ private fun ReleaseDetailScreen(
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
-                    PhosphorIcon(Phosphor.ArrowLeft, "戻る", size = 22.dp)
+                    KeylineIcon(Keyline.ArrowLeft, "戻る", size = 22.dp)
                 }
                 Text(if (state.isPlaylist) "プレイリスト" else "アルバム", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp))
             }
@@ -1783,7 +1791,7 @@ private fun ReleaseDetailScreen(
                     if (release.thumbnailUrl != null) {
                         AsyncImage(highResolutionArtworkUrl(release.thumbnailUrl), release.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     } else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        PhosphorIcon(if (state.isPlaylist) Phosphor.Queue else Phosphor.MusicNotes, if (state.isPlaylist) "プレイリスト" else "アルバム", size = 48.dp, tint = Muted)
+                        KeylineIcon(if (state.isPlaylist) Keyline.Queue else Keyline.MusicNotes, if (state.isPlaylist) "プレイリスト" else "アルバム", size = 48.dp, tint = Muted)
                     }
                 }
                 Text(release.title, fontSize = 27.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp))
@@ -1797,7 +1805,7 @@ private fun ReleaseDetailScreen(
                             contentColor = MaterialTheme.colorScheme.onPrimary,
                         ) {
                             Row(Modifier.padding(horizontal = 24.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                                PhosphorIcon(Phosphor.Play, "再生", size = 19.dp)
+                                KeylineIcon(Keyline.Play, "再生", size = 19.dp)
                                 Text("再生", Modifier.padding(start = 8.dp), fontWeight = FontWeight.SemiBold)
                             }
                         }
@@ -1809,7 +1817,7 @@ private fun ReleaseDetailScreen(
                             shape = RoundedCornerShape(22.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant,
                         ) {
-                            PhosphorIcon(Phosphor.Shuffle, "シャッフル", Modifier.padding(horizontal = 18.dp, vertical = 11.dp), size = 21.dp)
+                            KeylineIcon(Keyline.Shuffle, "シャッフル", Modifier.padding(horizontal = 18.dp, vertical = 11.dp), size = 21.dp)
                         }
                     }
                 }
@@ -1863,96 +1871,108 @@ private fun SettingsScreen(
         LicensesScreen(onBack = { showLicenses = false })
         return
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-        ScreenHeader("設定")
-        Setting("ダークテーマ", "静かな黒を基調に表示", dark) { viewModel.setDarkTheme(it) }
-        AppFontSetting(appFont, viewModel::setAppFont)
-        Setting("動きを減らす", "展開・切り替えの動きを抑制", reduceMotion) { viewModel.setReduceMotion(it) }
-        Setting("システムナビゲーションを隠す", "画面下のナビゲーションバーやタスクバーを非表示。画面端からスワイプで一時表示", hideNavigationBar) {
-            viewModel.setHideNavigationBar(it)
-        }
-        SettingSlider(
-            title = "歌詞の文字サイズ",
-            detail = "${(lyricsFontScale * 100).toInt()}%",
-            value = lyricsFontScale,
-            range = .82f..1.28f,
-            onChange = viewModel::setLyricsFontScale,
-            onReset = { viewModel.setLyricsFontScale(1f) },
-        )
-        Surface(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp).clickable { showLicenses = true },
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .62f),
-        ) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                PhosphorIcon(Phosphor.Books, "ライセンス", size = 22.dp)
-                Column(Modifier.weight(1f).padding(start = 13.dp)) {
-                    Text("オープンソースライセンス", fontWeight = FontWeight.Medium)
-                    Text("配布に必要な著作権・ライセンス表示", color = Muted, fontSize = 12.sp)
+    val hideStatusBar by viewModel.hideStatusBar.collectAsStateWithLifecycle()
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
+            ScreenHeader("設定")
+            SettingsGroup("外観") {
+                Setting(Keyline.Moon, "ダークテーマ", dark) { viewModel.setDarkTheme(it) }
+                var expanded by remember { mutableStateOf(false) }
+                Box {
+                    SettingsAction(Keyline.Font, "フォント", appFont.label) { expanded = true }
+                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                        AppFontOption.entries.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option.label, fontFamily = option.toFontFamily()) },
+                                leadingIcon = {
+                                    if (option == appFont) KeylineIcon(Keyline.Check, "選択中", size = 20.dp)
+                                },
+                                onClick = {
+                                    expanded = false
+                                    viewModel.setAppFont(option)
+                                },
+                            )
+                        }
+                    }
                 }
-                Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
-                    PhosphorIcon(Phosphor.CaretDown, "開く", Modifier.graphicsLayer { rotationZ = -90f }, size = 16.dp, tint = Muted)
+                Setting(Keyline.Motion, "動きを減らす", reduceMotion) { viewModel.setReduceMotion(it) }
+            }
+            SettingsGroup("システムバー") {
+                Setting(Keyline.Top, "ステータスバーを隠す", hideStatusBar, "上部の時刻・電池残量など") {
+                    viewModel.setHideStatusBar(it)
+                }
+                Setting(Keyline.Bottom, "ナビゲーションバーを隠す", hideNavigationBar, "下部の操作バー・タスクバー") {
+                    viewModel.setHideNavigationBar(it)
                 }
             }
+            if (hideStatusBar || hideNavigationBar) {
+                Text("画面端からスワイプすると一時的に表示できます。", Modifier.padding(start = 12.dp, top = 8.dp),
+                    color = Muted, style = MaterialTheme.typography.bodySmall)
+            }
+            SettingsGroup("歌詞") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("文字サイズ", Modifier.weight(1f), fontWeight = FontWeight.Medium)
+                        Text("${(lyricsFontScale * 100).roundToInt()}%", color = Muted)
+                        TextButton(onClick = { viewModel.setLyricsFontScale(1f) }) { Text("標準に戻す") }
+                    }
+                    Slider(
+                        value = lyricsFontScale,
+                        onValueChange = viewModel::setLyricsFontScale,
+                        valueRange = .82f..1.28f,
+                        modifier = Modifier.semantics { contentDescription = "歌詞の文字サイズ" },
+                    )
+                }
+            }
+            SettingsGroup("アプリ情報") {
+                SettingsAction(Keyline.Update, "アップデートを確認", updates.status ?: "TunerYou ${BuildConfig.VERSION_NAME}",
+                    enabled = !updates.busy, onClick = updates.check)
+                SettingsAction(Keyline.License, "オープンソースライセンス") { showLicenses = true }
+            }
         }
-        TextButton(onClick = updates.check, enabled = !updates.busy) { Text("アップデートを確認") }
-        updates.status?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp) }
-        Text("${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}", color = Muted, fontSize = 13.sp)
     }
 }
 
 @Composable
-private fun AppFontSetting(
-    selected: AppFontOption,
-    onSelect: (AppFontOption) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-        Surface(
-            modifier = Modifier.fillMaxWidth().clickable { expanded = true },
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .62f),
-        ) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("アプリのフォント", fontWeight = FontWeight.Medium)
-                    Text(
-                        selected.label,
-                        color = Muted,
-                        fontSize = 12.sp,
-                        fontFamily = selected.toFontFamily(),
-                    )
-                }
-                PhosphorIcon(Phosphor.CaretDown, "フォントを選択", size = 16.dp, tint = Muted)
-            }
+private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
+    Text(title, Modifier.padding(start = 10.dp, top = 20.dp, bottom = 8.dp),
+        color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .62f),
+    ) { Column { content() } }
+}
+
+@Composable
+private fun SettingsAction(icon: Int, title: String, detail: String? = null, enabled: Boolean = true, onClick: () -> Unit) {
+    SettingsRow(icon, title, detail, Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)) {
+        KeylineIcon(Keyline.CaretDown, null, Modifier.graphicsLayer { rotationZ = -90f }, size = 16.dp, tint = Muted)
+    }
+}
+
+@Composable
+private fun Setting(icon: Int, title: String, checked: Boolean, detail: String? = null, onChange: (Boolean) -> Unit) {
+    SettingsRow(icon, title, detail, Modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange)) {
+        Switch(checked, onCheckedChange = null)
+    }
+}
+
+@Composable
+private fun SettingsRow(icon: Int, title: String, detail: String?, modifier: Modifier, trailing: @Composable () -> Unit) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        KeylineIcon(icon, null, size = 21.dp, tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.Medium)
+            if (detail != null) Text(detail, color = Muted, style = MaterialTheme.typography.bodySmall)
         }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            AppFontOption.entries.forEach { option ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            option.label,
-                            fontFamily = option.toFontFamily(),
-                            fontWeight = if (option == selected) FontWeight.SemiBold else FontWeight.Normal,
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        onSelect(option)
-                    },
-                    leadingIcon = {
-                        Text(
-                            if (option == selected) "✓" else "",
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    },
-                )
-            }
-        }
+        trailing()
     }
 }
 
@@ -1974,9 +1994,9 @@ private fun LicensesScreen(onBack: () -> Unit) {
                     assets.open("licenses/GPL-3.0.txt").bufferedReader().use { it.readText() },
             ),
             LicenseNotice(
-                component = "Phosphor Icons",
+                component = "Keyline Icons",
                 license = "MIT License",
-                notice = "Copyright (c) 2023 Phosphor Icons\n\n$MIT_LICENSE_TEXT",
+                notice = assets.open("licenses/Keyline.txt").bufferedReader().use { it.readText() },
             ),
             LicenseNotice(
                 component = "Bouncy Castle",
@@ -2024,8 +2044,8 @@ private fun LicensesScreen(onBack: () -> Unit) {
                             Text(notice.component, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp)
                             Text(notice.license, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
                         }
-                        PhosphorIcon(
-                            Phosphor.CaretDown,
+                        KeylineIcon(
+                            Keyline.CaretDown,
                             if (expanded) "閉じる" else "開く",
                             Modifier.graphicsLayer { rotationZ = if (expanded) 180f else 0f },
                             size = 17.dp,
@@ -2055,51 +2075,6 @@ private const val MIT_LICENSE_TEXT = """Permission is hereby granted, free of ch
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."""
-
-@Composable
-private fun SettingSlider(
-    title: String,
-    detail: String,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    steps: Int = 0,
-    onChange: (Float) -> Unit,
-    onReset: (() -> Unit)? = null,
-) {
-    Column(
-        Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .62f)).padding(horizontal = 16.dp, vertical = 13.dp),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), fontWeight = FontWeight.Medium)
-            Text(detail, color = Muted, fontSize = 13.sp)
-            if (onReset != null) {
-                TextButton(
-                    onClick = onReset,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                ) {
-                    Text("標準に戻す", fontSize = 12.sp)
-                }
-            }
-        }
-        Slider(value = value, onValueChange = onChange, valueRange = range, steps = steps)
-    }
-}
-
-@Composable
-private fun Setting(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .62f)).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.Medium)
-            Text(detail, color = Muted, fontSize = 13.sp)
-        }
-        Switch(checked, onChange)
-    }
-}
 
 @Composable
 private fun TrackRow(
@@ -2136,7 +2111,7 @@ private fun TrackRow(
                             color = Color(0xFFFF6B6B).copy(alpha = .92f),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                PhosphorIcon(Phosphor.Close, "ダウンロード失敗", size = 18.dp, tint = Color.White)
+                                KeylineIcon(Keyline.Close, "ダウンロード失敗", size = 18.dp, tint = Color.White)
                             }
                         }
                     } else {
@@ -2156,7 +2131,7 @@ private fun TrackRow(
                                 strokeWidth = 3.dp,
                             )
                         }
-                        PhosphorIcon(Phosphor.Download, "ダウンロード中", size = 19.dp, tint = Color.White)
+                        KeylineIcon(Keyline.Download, "ダウンロード中", size = 19.dp, tint = Color.White)
                     }
                 }
             }
@@ -2170,7 +2145,7 @@ private fun TrackRow(
                 Modifier.size(40.dp).clip(CircleShape).clickable { menuExpanded = true },
                 contentAlignment = Alignment.Center,
             ) {
-                PhosphorIcon(Phosphor.DotsThree, "その他", size = 22.dp, tint = Muted)
+                KeylineIcon(Keyline.DotsThree, "その他", size = 22.dp, tint = Muted)
             }
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                 onToggleFavorite?.let { toggle ->
@@ -2178,8 +2153,8 @@ private fun TrackRow(
                         text = { Text(if (isFavorite) "お気に入りを解除" else "お気に入りに追加") },
                         onClick = { menuExpanded = false; toggle() },
                         leadingIcon = {
-                            if (isFavorite) Text("♥", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp)
-                            else PhosphorIcon(Phosphor.Heart, "お気に入り", size = 20.dp)
+                            if (isFavorite) KeylineIcon(Keyline.HeartFill, "お気に入り登録済み", size = 20.dp, tint = MaterialTheme.colorScheme.primary)
+                            else KeylineIcon(Keyline.Heart, "お気に入り", size = 20.dp)
                         },
                     )
                 }
@@ -2187,7 +2162,7 @@ private fun TrackRow(
                     DropdownMenuItem(
                         text = { Text("プレイリストに追加") },
                         onClick = { menuExpanded = false; showPlaylistPicker = true },
-                        leadingIcon = { PhosphorIcon(Phosphor.Queue, "プレイリストに追加", size = 20.dp) },
+                        leadingIcon = { KeylineIcon(Keyline.Queue, "プレイリストに追加", size = 20.dp) },
                     )
                 }
                 DropdownMenuItem(
@@ -2208,8 +2183,8 @@ private fun TrackRow(
                         offlineActions.toggle(track)
                     },
                     leadingIcon = {
-                        PhosphorIcon(
-                            if (isDownloaded) Phosphor.Close else Phosphor.Download,
+                        KeylineIcon(
+                            if (isDownloaded) Keyline.Close else Keyline.Download,
                             "オフライン",
                             size = 19.dp,
                             tint = if (isDownloaded && downloadState == null) Color(0xFFFF6B6B) else MaterialTheme.colorScheme.primary,
@@ -2220,7 +2195,7 @@ private fun TrackRow(
                     DropdownMenuItem(
                         text = { Text("このプレイリストから削除", color = Color(0xFFFF6B6B)) },
                         onClick = { menuExpanded = false; remove() },
-                        leadingIcon = { PhosphorIcon(Phosphor.Close, "プレイリストから削除", size = 19.dp, tint = Color(0xFFFF6B6B)) },
+                        leadingIcon = { KeylineIcon(Keyline.Close, "プレイリストから削除", size = 19.dp, tint = Color(0xFFFF6B6B)) },
                     )
                 }
             }
@@ -2247,7 +2222,7 @@ private fun Artwork(track: Track, modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxSize(),
             )
         } else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            PhosphorIcon(Phosphor.MusicNotes, "ジャケットなし", size = 34.dp, tint = PlayerContent.copy(.75f))
+            KeylineIcon(Keyline.MusicNotes, "ジャケットなし", size = 34.dp, tint = PlayerContent.copy(.75f))
         }
     }
 }
@@ -2290,9 +2265,9 @@ private fun MiniPlayer(
                         CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
                     }
                 } else {
-                    PlayerButton(if (playback.isPlaying) Phosphor.Pause else Phosphor.Play, "再生/一時停止", 42.dp, onToggle)
+                    PlayerButton(if (playback.isPlaying) Keyline.Pause else Keyline.Play, "再生/一時停止", 42.dp, onToggle)
                 }
-                PlayerButton(Phosphor.Next, "次へ", 40.dp, onNext)
+                PlayerButton(Keyline.Next, "次へ", 40.dp, onNext)
             }
         }
     }
@@ -2317,7 +2292,7 @@ private fun BottomNav(selected: Destination, onSelect: (Destination) -> Unit) {
                             CircleShape,
                         ).padding(horizontal = 13.dp, vertical = 3.dp),
                     ) {
-                        PhosphorIcon(item.icon, item.label, size = 23.dp, tint = if (active) MaterialTheme.colorScheme.primary else Muted)
+                        KeylineIcon(item.icon, item.label, size = 23.dp, tint = if (active) MaterialTheme.colorScheme.primary else Muted)
                     }
                     Text(item.label, fontSize = 10.sp, lineHeight = 11.sp, color = if (active) MaterialTheme.colorScheme.primary else Muted, modifier = Modifier.padding(top = 1.dp))
                 }
@@ -2428,7 +2403,7 @@ private fun FullPlayer(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.fillMaxWidth().height(54.dp)) {
-                Box(Modifier.align(Alignment.CenterStart)) { PlayerButton(Phosphor.CaretDown, "閉じる", 42.dp, onClose) }
+                Box(Modifier.align(Alignment.CenterStart)) { PlayerButton(Keyline.CaretDown, "閉じる", 42.dp, onClose) }
                 if (displayedPlaylistName != null) {
                     Surface(
                         modifier = Modifier.align(Alignment.Center).widthIn(max = 210.dp).clip(RoundedCornerShape(14.dp))
@@ -2439,7 +2414,7 @@ private fun FullPlayer(
                         color = PlayerContent.copy(.10f),
                     ) {
                         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            PhosphorIcon(Phosphor.Queue, "プレイリスト", size = 14.dp, tint = PlayerContent.copy(.72f))
+                            KeylineIcon(Keyline.Queue, "プレイリスト", size = 14.dp, tint = PlayerContent.copy(.72f))
                             Text(displayedPlaylistName, color = PlayerContent.copy(.82f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp))
                         }
                     }
@@ -2490,7 +2465,7 @@ private fun FullPlayer(
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         PlayerPopupAction(
-                            icon = Phosphor.Clock,
+                            icon = Keyline.Clock,
                             title = "再生速度",
                             subtitle = "現在 ${playback.playbackSpeed.formatSpeed()}×",
                         ) {
@@ -2498,7 +2473,7 @@ private fun FullPlayer(
                             showSpeedPicker = true
                         }
                         PlayerPopupAction(
-                            icon = Phosphor.Queue,
+                            icon = Keyline.Queue,
                             title = "プレイリストに追加",
                             subtitle = "追加先または新しいプレイリストを選択",
                         ) {
@@ -2507,7 +2482,7 @@ private fun FullPlayer(
                         }
                         if (accessiblePlaylist != null) {
                             PlayerPopupAction(
-                                icon = Phosphor.Close,
+                                icon = Keyline.Close,
                                 title = "このプレイリストから削除",
                                 subtitle = accessiblePlaylist.name,
                                 destructive = true,
@@ -2517,7 +2492,7 @@ private fun FullPlayer(
                             }
                         }
                         PlayerPopupAction(
-                            icon = Phosphor.Download,
+                            icon = Keyline.Download,
                             title = when {
                                 downloadState?.error != null -> "ダウンロードを再試行"
                                 downloadState != null -> "ダウンロード中 ${(downloadState.progress * 100).toInt()}%"
@@ -2617,7 +2592,7 @@ private fun FullPlayer(
 
 @Composable
 private fun PlayerPopupAction(
-    icon: String,
+    icon: Int,
     title: String,
     subtitle: String,
     destructive: Boolean = false,
@@ -2635,13 +2610,13 @@ private fun PlayerPopupAction(
     ) {
         Row(Modifier.padding(horizontal = 13.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(Modifier.size(38.dp), CircleShape, color = actionColor.copy(alpha = .14f)) {
-                Box(contentAlignment = Alignment.Center) { PhosphorIcon(icon, title, size = 19.dp, tint = actionColor) }
+                Box(contentAlignment = Alignment.Center) { KeylineIcon(icon, title, size = 19.dp, tint = actionColor) }
             }
             Column(Modifier.weight(1f).padding(start = 11.dp)) {
                 Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (destructive) actionColor else MaterialTheme.colorScheme.onSurface)
                 Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            PhosphorIcon(Phosphor.CaretDown, "開く", Modifier.graphicsLayer { rotationZ = -90f }, size = 15.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            KeylineIcon(Keyline.CaretDown, "開く", Modifier.graphicsLayer { rotationZ = -90f }, size = 15.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -2670,9 +2645,9 @@ private fun TrackArtworkImage(
 private fun Segmented(selected: Int, showRelated: Boolean, onSelect: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().height(58.dp).background(PlayerContent.copy(.10f), RoundedCornerShape(22.dp)).padding(4.dp)) {
         val tabs = buildList {
-            add("再生" to Phosphor.MusicNotes)
-            add("歌詞" to Phosphor.Queue)
-            if (showRelated) add("関連" to Phosphor.Sparkle)
+            add("再生" to Keyline.MusicNotes)
+            add("歌詞" to Keyline.Queue)
+            if (showRelated) add("関連" to Keyline.Sparkle)
         }
         tabs.forEachIndexed { index, item ->
             Row(
@@ -2682,7 +2657,7 @@ private fun Segmented(selected: Int, showRelated: Boolean, onSelect: (Int) -> Un
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val tabColor = if (selected == index) MaterialTheme.colorScheme.onPrimary else PlayerContent.copy(.72f)
-                PhosphorIcon(item.second, item.first, size = 18.dp, tint = tabColor)
+                KeylineIcon(item.second, item.first, size = 18.dp, tint = tabColor)
                 Text(item.first, color = tabColor, fontSize = 11.sp, lineHeight = 13.sp, modifier = Modifier.padding(start = 5.dp))
             }
         }
@@ -2783,7 +2758,7 @@ private fun PlayerMain(
             }
         }
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        PlayerButton(Phosphor.Previous, "前へ", 60.dp, onPrevious)
+        PlayerButton(Keyline.Previous, "前へ", 60.dp, onPrevious)
         Surface(
             Modifier.size(76.dp).clickable(enabled = !playback.isLoading, onClick = onToggle),
             CircleShape,
@@ -2791,10 +2766,10 @@ private fun PlayerMain(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 if (playback.isLoading) CircularProgressIndicator(Modifier.size(29.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.5.dp)
-                else PhosphorIcon(if (playback.isPlaying) Phosphor.Pause else Phosphor.Play, "再生/一時停止", size = 32.dp, tint = MaterialTheme.colorScheme.onPrimary)
+                else KeylineIcon(if (playback.isPlaying) Keyline.Pause else Keyline.Play, "再生/一時停止", size = 32.dp, tint = MaterialTheme.colorScheme.onPrimary)
             }
         }
-        PlayerButton(Phosphor.Next, "次へ", 60.dp, onNext)
+        PlayerButton(Keyline.Next, "次へ", 60.dp, onNext)
     }
     Row(
         Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -2802,7 +2777,7 @@ private fun PlayerMain(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PlayerButton(
-            Phosphor.Shuffle,
+            Keyline.Shuffle,
             if (playback.shuffleEnabled) "シャッフル オン" else "シャッフル オフ",
             40.dp,
             onShuffle,
@@ -2810,7 +2785,7 @@ private fun PlayerMain(
             containerColor = if (playback.shuffleEnabled) MaterialTheme.colorScheme.primary else PlayerContent.copy(.08f),
         )
         PlayerButton(
-            if (playback.repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE) Phosphor.RepeatOnce else Phosphor.Repeat,
+            if (playback.repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE) Keyline.RepeatOnce else Keyline.Repeat,
             when (playback.repeatMode) {
                 androidx.media3.common.Player.REPEAT_MODE_ONE -> "1曲リピート"
                 androidx.media3.common.Player.REPEAT_MODE_ALL -> "全曲リピート"
@@ -2822,7 +2797,7 @@ private fun PlayerMain(
             containerColor = if (playback.repeatMode == androidx.media3.common.Player.REPEAT_MODE_OFF) PlayerContent.copy(.08f) else MaterialTheme.colorScheme.primary,
         )
         PlayerButton(
-            Phosphor.DotsThree,
+            Keyline.DotsThree,
             "再生オプション",
             40.dp,
             onOpenControls,
@@ -2912,7 +2887,7 @@ private fun rememberArtworkAccent(track: Track?): Color {
 
 @Composable
 private fun PlayerButton(
-    glyph: String,
+    glyph: Int,
     description: String,
     size: androidx.compose.ui.unit.Dp,
     onClick: () -> Unit,
@@ -2927,7 +2902,7 @@ private fun PlayerButton(
             onClick()
         },
         contentAlignment = Alignment.Center,
-    ) { PhosphorIcon(glyph, description, size = size * .52f, tint = resolvedTint) }
+    ) { KeylineIcon(glyph, description, size = size * .52f, tint = resolvedTint) }
 }
 
 @Composable
@@ -2949,9 +2924,9 @@ private fun FavoriteButton(filled: Boolean, onClick: () -> Unit) {
             label = "favorite-fill",
         ) { active ->
             if (active) {
-                Text("♥", color = MaterialTheme.colorScheme.primary, fontSize = 29.sp, lineHeight = 29.sp)
+                KeylineIcon(Keyline.HeartFill, "お気に入り登録済み", size = 24.dp, tint = MaterialTheme.colorScheme.primary)
             } else {
-                PhosphorIcon(Phosphor.Heart, "お気に入り", size = 24.dp, tint = MaterialTheme.colorScheme.primary.copy(.76f))
+                KeylineIcon(Keyline.Heart, "お気に入り", size = 24.dp, tint = MaterialTheme.colorScheme.primary.copy(.76f))
             }
         }
     }
@@ -2985,7 +2960,7 @@ private fun PlaylistPickerDialog(
                 ) {
                     Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                         Surface(Modifier.size(38.dp), CircleShape, color = MaterialTheme.colorScheme.primary) {
-                            Box(contentAlignment = Alignment.Center) { PhosphorIcon(Phosphor.Plus, "新規作成", size = 19.dp, tint = MaterialTheme.colorScheme.onPrimary) }
+                            Box(contentAlignment = Alignment.Center) { KeylineIcon(Keyline.Plus, "新規作成", size = 19.dp, tint = MaterialTheme.colorScheme.onPrimary) }
                         }
                         Column(Modifier.padding(start = 11.dp)) {
                             Text("新しいプレイリスト", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
@@ -3015,13 +2990,13 @@ private fun PlaylistPickerDialog(
                         ) {
                             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Surface(Modifier.size(38.dp), RoundedCornerShape(11.dp), color = MaterialTheme.colorScheme.primary.copy(alpha = .14f)) {
-                                    Box(contentAlignment = Alignment.Center) { PhosphorIcon(Phosphor.Queue, playlist.name, size = 19.dp, tint = MaterialTheme.colorScheme.primary) }
+                                    Box(contentAlignment = Alignment.Center) { KeylineIcon(Keyline.Queue, playlist.name, size = 19.dp, tint = MaterialTheme.colorScheme.primary) }
                                 }
                                 Column(Modifier.weight(1f).padding(start = 11.dp)) {
                                     Text(playlist.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text("プレイリスト", color = Muted, fontSize = 11.sp)
                                 }
-                                PhosphorIcon(Phosphor.Plus, "追加", size = 17.dp, tint = MaterialTheme.colorScheme.primary)
+                                KeylineIcon(Keyline.Plus, "追加", size = 17.dp, tint = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }

@@ -88,7 +88,7 @@ class OfflineDownloadWorker(
 
     private fun progressNotification(progress: Int, indeterminate: Boolean) =
         NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setSmallIcon(app.hush.music.R.drawable.keyline_download)
             .setContentTitle("${track.title}をダウンロード中")
             .setContentText(if (indeterminate) "準備しています" else "$progress%")
             .setProgress(100, progress, indeterminate)
@@ -101,7 +101,7 @@ class OfflineDownloadWorker(
 
     private fun resultNotification(title: String, text: String, ongoing: Boolean = false) =
         NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setSmallIcon(app.hush.music.R.drawable.keyline_check)
             .setContentTitle(title)
             .setContentText(text)
             .setOnlyAlertOnce(true)

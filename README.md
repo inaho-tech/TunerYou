@@ -9,7 +9,9 @@
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&amp;logoColor=white" alt="Android 8.0+">
   <img src="https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&amp;logoColor=white" alt="Kotlin Compose">
 </p>
-<p align="center"><a href="https://github.com/inaho-tech/TunerYou/releases">GitHub Releasesで入手</a></p>
+<p align="center">
+  <a href="https://github.com/inaho-tech/TunerYou/releases"><img src="https://img.shields.io/badge/Get%20it%20on-GitHub-181717?logo=github" alt="Get it on GitHub"></a>
+</p>
 
 ## TunerYouについて
 
@@ -56,7 +58,7 @@ APKは `app/build/outputs/apk/debug/app-debug.apk` に生成されます。
 
 起動時と設定画面から [GitHub Releases](https://github.com/inaho-tech/TunerYou/releases) を確認できます。新しいバージョンがあれば、APKを取得してAndroidのインストーラーを開きます。初回は、この提供元からのアプリのインストールを許可してください。
 
-リリース用APKには、過去の公開APKと同じ署名を使用してください。リリースタグは `v0.2.0` の形式とし、更新ごとに `versionCode` を上げてください。
+公開版は初期版との更新互換性のため、開発用の署名鍵を使用しています。配布用ビルドには同じ鍵が必要です。リリースタグは `v0.2.1` の形式とし、更新ごとに `versionCode` を上げてください。
 
 ## 注意事項
 

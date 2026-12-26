@@ -28,6 +28,7 @@ class UserSettings(private val context: Context) {
     val lyricsOffsetMs = context.dataStore.data.map { it[LYRICS_OFFSET_MS] ?: 0 }
     val appFont = context.dataStore.data.map { AppFontOption.fromStored(it[APP_FONT]) }
     val hideNavigationBar = context.dataStore.data.map { it[HIDE_NAVIGATION_BAR] ?: false }
+    val hideStatusBar = context.dataStore.data.map { it[HIDE_STATUS_BAR] ?: false }
 
     suspend fun setReduceMotion(value: Boolean) = context.dataStore.edit { it[REDUCE_MOTION] = value }
     suspend fun setDarkTheme(value: Boolean) = context.dataStore.edit { it[DARK_THEME] = value }
@@ -39,6 +40,7 @@ class UserSettings(private val context: Context) {
     }
     suspend fun setAppFont(value: AppFontOption) = context.dataStore.edit { it[APP_FONT] = value.storedValue }
     suspend fun setHideNavigationBar(value: Boolean) = context.dataStore.edit { it[HIDE_NAVIGATION_BAR] = value }
+    suspend fun setHideStatusBar(value: Boolean) = context.dataStore.edit { it[HIDE_STATUS_BAR] = value }
 
     companion object {
         private val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
@@ -47,5 +49,6 @@ class UserSettings(private val context: Context) {
         private val LYRICS_OFFSET_MS = intPreferencesKey("lyrics_offset_ms")
         private val APP_FONT = stringPreferencesKey("app_font")
         private val HIDE_NAVIGATION_BAR = booleanPreferencesKey("hide_navigation_bar")
+        private val HIDE_STATUS_BAR = booleanPreferencesKey("hide_status_bar")
     }
 }

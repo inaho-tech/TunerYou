@@ -96,6 +96,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val lyricsFontScale = container.settings.lyricsFontScale.stateIn(viewModelScope, SharingStarted.Eagerly, 1f)
     val appFont = container.settings.appFont.stateIn(viewModelScope, SharingStarted.Eagerly, AppFontOption.Current)
     val hideNavigationBar = container.settings.hideNavigationBar.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val hideStatusBar = container.settings.hideStatusBar.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     private var suggestionJob: Job? = null
     private var searchPaginationJob: Job? = null
     private var searchJob: Job? = null
@@ -611,6 +612,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setPlaybackSpeed(value: Float) = playback.setSpeed(value)
     fun setReduceMotion(value: Boolean) = viewModelScope.launch { container.settings.setReduceMotion(value) }
     fun setHideNavigationBar(value: Boolean) = viewModelScope.launch { container.settings.setHideNavigationBar(value) }
+    fun setHideStatusBar(value: Boolean) = viewModelScope.launch { container.settings.setHideStatusBar(value) }
     fun setDarkTheme(value: Boolean) = viewModelScope.launch { container.settings.setDarkTheme(value) }
     fun setLyricsFontScale(value: Float) = viewModelScope.launch { container.settings.setLyricsFontScale(value) }
     fun setAppFont(value: AppFontOption) = viewModelScope.launch { container.settings.setAppFont(value) }
