@@ -155,6 +155,7 @@ import app.hush.music.R
 import app.hush.music.BuildConfig
 import app.hush.music.data.offline.OfflineDownloadState
 import app.hush.music.playback.PlaybackUiState
+import app.hush.music.playback.PlaybackService
 import coil.compose.AsyncImage
 import coil.imageLoader
 import coil.request.ImageRequest
@@ -315,7 +316,11 @@ fun HushApp(viewModel: MainViewModel, playOpeningAnimation: Boolean = true) {
         WindowCompat.getInsetsController(window, rootView).isAppearanceLightNavigationBars = !deviceDarkTheme
     }
     val dark by viewModel.darkTheme.collectAsStateWithLifecycle()
-    val playback by viewModel.playbackState.collectAsStateWithLifecycle()
+    val playerState by viewModel.playbackState.collectAsStateWithLifecycle()
+    val recoveringTrack by PlaybackService.recoveringTrack.collectAsStateWithLifecycle()
+    val playback = if (recoveringTrack != null && playerState.current?.id == recoveringTrack) {
+        playerState.copy(isLoading = true, error = null)
+    } else playerState
     val position by viewModel.position.collectAsStateWithLifecycle()
     val search by viewModel.search.collectAsStateWithLifecycle()
     val recent by viewModel.recent.collectAsStateWithLifecycle()
@@ -1392,7 +1397,7 @@ private fun ReleaseShelf(title: String, releases: List<MusicRelease>, onClick: (
         Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             items(releases, key = MusicRelease::id) { release ->
-                Column(Modifier.size(width = 154.dp, height = 205.dp).clickable { onClick(release) }) {
+                Column(Modifier.widthIn(min = 154.dp, max = 154.dp).clickable { onClick(release) }) {
                     Surface(Modifier.size(154.dp), RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                         if (release.thumbnailUrl != null) {
                             AsyncImage(
@@ -1407,7 +1412,13 @@ private fun ReleaseShelf(title: String, releases: List<MusicRelease>, onClick: (
                             }
                         }
                     }
-                    Text(release.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
+                    Text(
+                        release.title.trim(),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
                     Text(
                         release.trackCount?.let { "${it}曲" } ?: release.artist,
                         maxLines = 1,
