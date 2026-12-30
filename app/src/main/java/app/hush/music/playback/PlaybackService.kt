@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingSimpleBasePlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
@@ -20,9 +21,11 @@ import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import app.hush.music.MainActivity
+import app.hush.music.HushApplication
 import app.hush.music.data.extractor.StreamInfoCache
 import app.hush.music.data.offline.OfflineMediaStore
 import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.Futures
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -123,13 +126,39 @@ class PlaybackService : MediaSessionService() {
             activityIntent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        session = MediaSession.Builder(this, player)
+        session = MediaSession.Builder(this, QueuePlayer(player))
             .setSessionActivity(pendingIntent)
             .setCallback(ResolverCallback())
             .build()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+
+    // ExoPlayer loads one URL at a time. Advertise the app queue's transport controls
+    // to Bluetooth, Android Auto and system media controls without resolving every URL.
+    private inner class QueuePlayer(private val engine: ExoPlayer) : ForwardingSimpleBasePlayer(engine) {
+        override fun getState(): State {
+            val state = super.getState()
+            if (engine.currentMediaItem == null) return state
+            val commands = state.availableCommands.buildUpon()
+                .add(Player.COMMAND_SEEK_TO_NEXT)
+                .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+                .add(Player.COMMAND_SEEK_TO_PREVIOUS)
+                .add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+                .build()
+            return state.buildUpon().setAvailableCommands(commands).build()
+        }
+
+        override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
+            val direction = when (seekCommand) {
+                Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> 1
+                Player.COMMAND_SEEK_TO_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> -1
+                else -> return super.handleSeek(mediaItemIndex, positionMs, seekCommand)
+            }
+            (application as HushApplication).playback.skipFromSession(direction)
+            return Futures.immediateVoidFuture()
+        }
+    }
 
     override fun onDestroy() {
         recoveringId.value = null

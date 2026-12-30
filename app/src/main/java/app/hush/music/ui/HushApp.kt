@@ -56,6 +56,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -117,6 +118,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -920,18 +922,22 @@ private fun OpeningAnimation(reduceMotion: Boolean, deviceDarkTheme: Boolean) {
             .pointerInput(Unit) { detectTapGestures(onTap = {}) },
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            painter = painterResource(app.hush.music.R.drawable.ic_launcher),
-            contentDescription = null,
-            modifier = Modifier.graphicsLayer {
+        val ink = if (deviceDarkTheme) Color.White else Color.Black
+        Column(
+            modifier = Modifier.safeDrawingPadding().graphicsLayer {
                 alpha = reveal
                 val logoScale = if (reduceMotion) 1f else .96f + reveal * .04f
                 scaleX = logoScale
                 scaleY = logoScale
-            }
-                .size(88.dp)
-                .clip(RoundedCornerShape(22.dp)),
-        )
+            },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Image(painterResource(R.drawable.ic_launcher), null, Modifier.size(88.dp).clip(RoundedCornerShape(22.dp)))
+            Text(stringResource(R.string.app_name), Modifier.padding(top = 16.dp), color = ink,
+                fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 38.sp)
+            Text("Inaho Tech", Modifier.padding(top = 4.dp), color = ink.copy(alpha = .68f),
+                fontSize = 15.sp, letterSpacing = .6.sp)
+        }
     }
 }
 
@@ -1948,7 +1954,41 @@ private fun SettingsScreen(
                     enabled = !updates.busy, onClick = updates.check)
                 SettingsAction(Keyline.License, "オープンソースライセンス") { showLicenses = true }
             }
+            DeveloperSettings()
         }
+    }
+}
+
+@Composable
+private fun DeveloperSettings() {
+    val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
+    fun open(url: String) {
+        try {
+            uriHandler.openUri(url)
+        } catch (_: IllegalArgumentException) {
+            android.widget.Toast.makeText(context, "リンクを開けませんでした", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+    SettingsGroup("開発者・リンク") {
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { open("https://github.com/inaho-tech") }
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Image(painterResource(R.drawable.inaho_tech), null, Modifier.size(48.dp).clip(CircleShape),
+                contentScale = ContentScale.Crop)
+            Column(Modifier.weight(1f)) {
+                Text("Inaho Tech", fontWeight = FontWeight.SemiBold)
+                Text("GitHub · @inaho-tech", color = Muted, style = MaterialTheme.typography.bodySmall)
+            }
+            KeylineIcon(Keyline.CaretDown, null, Modifier.graphicsLayer { rotationZ = -90f }, size = 16.dp, tint = Muted)
+        }
+        SettingsAction(Keyline.Books, "リポジトリ", "inaho-tech/TunerYou") {
+            open("https://github.com/inaho-tech/TunerYou")
+        }
+        SettingsAction(Keyline.User, "X", "@inaho_tech") { open("https://x.com/inaho_tech") }
     }
 }
 

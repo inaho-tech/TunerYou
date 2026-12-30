@@ -13,11 +13,14 @@ import app.hush.music.data.lyrics.LyricsRepository
 import app.hush.music.data.lyrics.MusicMetadataResolver
 import app.hush.music.data.offline.NetworkMonitor
 import app.hush.music.data.offline.OfflineRepository
+import app.hush.music.playback.PlaybackConnection
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
 
 class HushApplication : Application() {
+    // The session and the UI share one queue even when the activity is recreated.
+    val playback by lazy { PlaybackConnection(this) }
     lateinit var container: AppContainer
         private set
 

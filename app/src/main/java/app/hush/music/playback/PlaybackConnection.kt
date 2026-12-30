@@ -9,13 +9,13 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import app.hush.music.HushApplication
 import app.hush.music.core.model.Track
 import app.hush.music.core.model.isLocalArtworkUri
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.util.concurrent.Executors
 
 data class PlaybackUiState(
     val connected: Boolean = false,
@@ -101,15 +101,26 @@ class PlaybackConnection(context: Context) : Player.Listener {
             play(track, activeQueue, activeQueueTitle, activeSourcePlaylistId)
         } else if (player.isPlaying) player.pause() else player.play()
     }
-    fun next() {
-        if (activeQueue.isEmpty()) return
-        val next = if (state.value.shuffleEnabled && activeQueue.size > 1) {
-            activeQueue.indices.filter { it != activeIndex }.random()
-        } else {
-            (activeIndex + 1).takeIf { it < activeQueue.size }
-                ?: if (state.value.repeatMode == Player.REPEAT_MODE_ALL) 0 else return
+    fun next() = skipFromSession(1)
+
+    internal fun skipFromSession(direction: Int) {
+        val app = appContext as HushApplication
+        val queue = if (app.container.network.isOnline.value) activeQueue
+            else activeQueue.filter { app.container.offline.isDownloaded(it.id) }
+        val index = if (queue === activeQueue) activeIndex else queue.indexOfFirst { it.id == state.value.current?.id }
+        if (queue.isEmpty()) return
+        val target = when {
+            direction > 0 && state.value.shuffleEnabled && queue.size > 1 ->
+                queue.indices.filter { it != index }.random()
+            index + direction in queue.indices -> index + direction
+            state.value.repeatMode == Player.REPEAT_MODE_ALL -> if (direction > 0) 0 else queue.lastIndex
+            direction < 0 -> {
+                controller?.seekTo(0)
+                return
+            }
+            else -> return
         }
-        play(activeQueue[next], activeQueue, activeQueueTitle, activeSourcePlaylistId)
+        play(queue[target], queue, activeQueueTitle, activeSourcePlaylistId)
     }
     fun previous() {
         val player = controller ?: return
@@ -117,10 +128,7 @@ class PlaybackConnection(context: Context) : Player.Listener {
             player.seekTo(0)
             return
         }
-        if (activeQueue.isEmpty()) return
-        val previous = (activeIndex - 1).takeIf { it >= 0 }
-            ?: if (state.value.repeatMode == Player.REPEAT_MODE_ALL) activeQueue.lastIndex else return
-        play(activeQueue[previous], activeQueue, activeQueueTitle, activeSourcePlaylistId)
+        skipFromSession(-1)
     }
     fun seekTo(positionMs: Long) = controller?.seekTo(positionMs)
     fun setShuffle(enabled: Boolean) { controller?.shuffleModeEnabled = enabled }

@@ -11,7 +11,6 @@ import app.hush.music.core.model.Artist
 import app.hush.music.core.model.Playlist
 import app.hush.music.core.model.MusicRelease
 import app.hush.music.data.extractor.ArtistTracksPage
-import app.hush.music.playback.PlaybackConnection
 import app.hush.music.playback.PlaybackUiState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,7 +75,7 @@ data class RecommendationsUiState(
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val container = (application as HushApplication).container
-    private val playback = PlaybackConnection(application)
+    private val playback = (application as HushApplication).playback
     private val mutableSearch = MutableStateFlow(SearchUiState())
     val search: StateFlow<SearchUiState> = mutableSearch.asStateFlow()
     val playbackState = playback.uiState
@@ -639,11 +638,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun friendlyError(error: Throwable): String = when {
         error.message?.contains("429") == true -> "検索が一時的に制限されています。少し待って再試行してください。"
         else -> error.message ?: "音楽を取得できませんでした。"
-    }
-
-    override fun onCleared() {
-        playback.release()
-        super.onCleared()
     }
 
     companion object {
